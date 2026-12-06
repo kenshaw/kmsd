@@ -1,0 +1,73 @@
+# Tests kmsd on every push and pull request.
+#
+# One job on one runner while the root module is the whole of kmsd. The cross
+# tests against the C oracle join as a second job in step M1 of docs/PLAN.md,
+# and they need the container runtime of the runner (D13).
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run useless, so cancel it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Lint
+        # Pinned. The configuration is `default: all`, so an unpinned upgrade
+        # turns on a new linter and fails a build that changed nothing.
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.13.1
+
+      - name: Check formatting
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then
+            echo "these files are not formatted:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: go test -race -count=2 ./...
+
+      - name: Build without cgo
+        # The image is static, so the root module builds without cgo (D12).
+        run: CGO_ENABLED=0 go build ./...
+
+      - name: Vet for 32 bit targets
+        # vlmcsd runs on small routers, and kmsd builds for them. An int is 32
+        # bits there, and a constant that fits in 64 bits can overflow.
+        run: |
+          for arch in 386 arm; do
+            echo "vetting GOARCH=$arch"
+            GOARCH=$arch CGO_ENABLED=0 go vet ./...
+          done

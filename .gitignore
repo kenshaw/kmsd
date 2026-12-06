@@ -1,0 +1,16 @@
+# Everything this repository ignores, in one file.
+#
+# There is one .gitignore and it is this one, so that the question of what
+# this repository ignores has one answer, in one place.
+
+# The C source of vlmcsd, which docs/UPSTREAM.md says how to fetch. Nothing
+# from it is committed here until open question O1 is answered.
+/upstream/
+
+# The binaries that go build writes in the repository root.
+/kmsd
+/kmsc
+
+# The Claude Code permissions of one person. A setting that belongs to the
+# project goes in .claude/settings.json, which is committed.
+.claude/settings.local.json

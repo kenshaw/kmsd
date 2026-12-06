@@ -1,0 +1,8 @@
+# Every text file is LF on every checkout, including a checkout on Windows.
+#
+# Git for Windows writes CRLF by default. A golden file of the test module
+# holds bytes, and a line ending that changes on checkout changes them.
+* text=auto eol=lf
+
+# A golden file is bytes from the C oracle, never text.
+*.bin binary
