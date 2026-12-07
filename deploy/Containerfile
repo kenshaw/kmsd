@@ -1,0 +1,25 @@
+# The image of kmsd (D12): a static binary of each command on a distroless
+# base, run as a user that is not root.
+#
+# Build it from the root of the repository:
+#
+#   `podman build -f deploy/Containerfile -t docker.io/kenshaw/kmsd .`
+
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27 AS build
+ARG TARGETOS
+ARG TARGETARCH
+ARG VERSION=0.0.0-dev
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN for cmd in kmsd kmsc; do \
+      CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+        go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/$cmd ./cmd/$cmd || exit 1; \
+    done
+
+FROM gcr.io/distroless/static:nonroot
+COPY --from=build /out/kmsd /out/kmsc /usr/local/bin/
+USER nonroot:nonroot
+EXPOSE 1688 9688
+ENTRYPOINT ["/usr/local/bin/kmsd"]

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kmsd
+spec:
+  # Replicas are stateless, so any of them answers any client (D9).
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kmsd
+  template:
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes sets variables such as KMSD_PORT for a Service named
+      # kmsd, which share the prefix of the settings of kmsd (D22).
+      enableServiceLinks: false
+      # Longer than the drain timeout of kmsd, which is 10s (D11).
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: kmsd
+      containers:
+        - name: kmsd
+          image: kmsd
+          env:
+            - name: KMSD_OPS_LISTEN
+              value: ":9688"
+          ports:
+            - name: kms
+              containerPort: 1688
+              protocol: TCP
+            - name: ops
+              containerPort: 9688
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: ops
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: ops
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

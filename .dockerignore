@@ -1,0 +1,10 @@
+# The context of deploy/Containerfile needs the root module only.
+.git
+.github
+.agents
+.claude
+upstream
+test
+testdata
+docs
+deploy

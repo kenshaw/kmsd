@@ -1,0 +1,10 @@
+# The overlay that CI applies to a kind cluster. It runs the image that the
+# job built and loaded, kmsd:test, in place of the published one.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: docker.io/kenshaw/kmsd
+    newName: kmsd
+    newTag: test

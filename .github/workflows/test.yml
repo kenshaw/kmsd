@@ -1,8 +1,8 @@
 # Tests kmsd on every push and pull request.
 #
-# One job on one runner while the root module is the whole of kmsd. The cross
-# tests against the C oracle join as a second job in step M1 of docs/PLAN.md,
-# and they need the container runtime of the runner (D13).
+# The unit job tests the root module. The oracle job builds vlmcsd and vlmcs
+# from the reference commit with the C compiler of the runner, and runs the
+# cross tests of the test module against them (D13, D21).
 name: Test
 
 on:
@@ -71,3 +71,38 @@ jobs:
             echo "vetting GOARCH=$arch"
             GOARCH=$arch CGO_ENABLED=0 go vet ./...
           done
+
+  oracle:
+    name: Oracle
+    runs-on: ubuntu-latest
+    env:
+      # The reference commit of D1.
+      UPSTREAM_COMMIT: 70e03572b254688b8c3557f898e7ebd765d29ae1
+      # Fail rather than skip when the C source is missing.
+      KMSD_REQUIRE_ORACLE: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: test/go.mod
+          check-latest: true
+
+      - name: Fetch vlmcsd
+        # docs/UPSTREAM.md says how, and the root .gitignore ignores the
+        # directory.
+        run: |
+          git clone https://github.com/Wind4/vlmcsd.git upstream
+          git -C upstream checkout "$UPSTREAM_COMMIT"
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.13.1
+          working-directory: test
+
+      - name: Test
+        working-directory: test
+        run: go test -race -count=2 ./...

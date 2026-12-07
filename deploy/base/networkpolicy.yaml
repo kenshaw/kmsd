@@ -1,0 +1,19 @@
+# kmsd takes connections on the KMS port and the operations port, and opens
+# none, so it needs no egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kmsd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kmsd
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: kms
+          protocol: TCP
+        - port: ops
+          protocol: TCP

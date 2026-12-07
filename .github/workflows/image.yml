@@ -1,0 +1,134 @@
+# Builds the image of kmsd, tests it, and publishes it to
+# `docker.io/kenshaw/kmsd` (D12).
+#
+# A push to the default branch publishes the tag edge, and so does the run
+# each week, which picks up a new base image. A version tag, such as v1.2.3,
+# publishes 1.2.3, 1.2 and latest. A pull request builds and tests the image
+# and publishes nothing.
+#
+# Publishing needs two secrets of the repository: DOCKERHUB_USERNAME and
+# DOCKERHUB_TOKEN, a token of Docker Hub that can write the repository.
+name: Image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Each Monday at 04:17 UTC.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: docker.io/kenshaw/kmsd
+  UPSTREAM_COMMIT: 70e03572b254688b8c3557f898e7ebd765d29ae1
+
+jobs:
+  test:
+    name: Test the image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: test/go.mod
+          check-latest: true
+
+      - name: Build the image
+        run: docker build -f deploy/Containerfile --build-arg VERSION="${GITHUB_SHA::12}" -t kmsd:test .
+
+      - name: Run the image
+        run: |
+          docker run -d --name kmsd --read-only --cap-drop ALL \
+            -p 127.0.0.1:1688:1688 -p 127.0.0.1:9688:9688 kmsd:test
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:9688/readyz && break
+            sleep 1
+          done
+
+      - name: Run the cross tests against the image
+        env:
+          KMSD_SERVER: 127.0.0.1:1688
+          KMSD_REQUIRE_ORACLE: "1"
+        run: |
+          git clone https://github.com/Wind4/vlmcsd.git upstream
+          git -C upstream checkout "$UPSTREAM_COMMIT"
+          cd test && go test -count=1 -run TestCClientAgainstAnImage -v ./...
+
+      - name: Start a local cluster
+        uses: helm/kind-action@v1
+
+      - name: Apply the manifests
+        run: |
+          kind load docker-image kmsd:test --name chart-testing
+          kubectl apply -k deploy/overlays/ci
+          kubectl rollout status deployment/kmsd --timeout=120s
+
+      - name: Activate from inside the cluster
+        run: |
+          kubectl run kmsc --image=kmsd:test --image-pull-policy=Never --restart=Never \
+            --labels=app.kubernetes.io/name=kmsc \
+            --command -- /usr/local/bin/kmsc -6 -n 3 kmsd:1688
+          kubectl wait pod/kmsc --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s
+          kubectl logs pod/kmsc
+
+      - name: Show the logs of kmsd
+        if: failure()
+        run: |
+          docker logs kmsd || true
+          kubectl logs -l app.kubernetes.io/name=kmsd --tail=100 || true
+
+  publish:
+    name: Publish
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Name the tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=edge,branch=main
+            type=raw,value=edge,enable=${{ github.event_name == 'schedule' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Containerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: true

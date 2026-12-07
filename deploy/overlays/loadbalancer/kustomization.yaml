@@ -1,0 +1,19 @@
+# Exposes kmsd outside the cluster with a Service of type LoadBalancer. The
+# traffic policy Local keeps the address of the client, which the protection
+# against public addresses reads (D12). Do not expose port 1688 to the
+# internet: KMS has no authentication.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: Service
+      name: kmsd
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: LoadBalancer
+      - op: add
+        path: /spec/externalTrafficPolicy
+        value: Local
