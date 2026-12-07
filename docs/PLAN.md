@@ -41,23 +41,26 @@ of D13 that it can. Do not start a step before the one above it is done.
 | Step | What | Done when |
 | --- | --- | --- |
 | M0 | The repository, the documents, the decisions, lint, CI and the agent skills | the tests in the root module pass. Done. |
-| M1 | The oracle: a `test` module, a Containerfile that builds vlmcsd and vlmcs at the reference commit, and a fixed clock and fixed randomness for them | a test runs the C client against the C server in a container and passes, for V4, V5 and V6 |
-| M2 | `rijndael`: the cipher of V4 and the cipher of V6 (D6) | known answer vectors from the oracle pass, the 16 byte form matches `crypto/aes`, and a fuzz test round trips |
-| M3 | The messages in `kmsd`: the V4, V5 and V6 request and response types, the encoding, the decoding, the encryption, the CBC-MAC and the HMAC | golden bytes from the oracle decode and encode back to the same bytes, for each version, from the side of the server and of the client |
-| M4 | `kmd`: the reader of the product database and the embedded default (D16) | it reads the file of the reference commit, a fuzz test finds no panic, and every check of D16 has a test |
-| M5 | The response policy in `kmsd`: the ePID and its randomization levels, the HWID, the client count (D9), the whitelisting and the check of the client time | a response built with a fixed clock and fixed randomness matches the golden bytes of the oracle |
-| M6 | `rpc`: the PDUs, bind and alter-context, NDR32, NDR64, BTFN, fragments and faults (D7) | golden binds and requests from the oracle round trip, the limits of D15 have tests, and a fuzz test finds no panic |
-| M7 | `server`: the listener, the limits, the deadlines and the graceful shutdown | the C client activates against the Go server with every version, every transfer syntax, and BTFN on and off |
-| M8 | `client` and `cmd/kmsc`, with the SRV lookup | the Go client activates against the C server in the same matrix as M7 |
-| M9 | `cmd/kmsd`: the flags, the environment, the INI file (D10) and the operations port (D11) | every INI key of vlmcsd is ported or refused with its decision, and the operations port has tests |
-| M10 | The image and the manifests (D12), and CI for both | CI builds the image, runs the cross tests against it, and applies the manifests to a local cluster |
+| M1 | The oracle: a `test` module that builds vlmcsd and vlmcs at the reference commit, and a fixed clock and fixed randomness for them (D21) | a test runs the C client against the C server and passes, for V4, V5 and V6. Done. |
+| M2 | `rijndael`: the cipher of V4 and the cipher of V6 (D6) | known answer vectors from the oracle pass, the 16 byte form matches `crypto/aes`, and a fuzz test round trips. Done. |
+| M3 | The messages in `kmsd`: the V4, V5 and V6 request and response types, the encoding, the decoding, the encryption, the CBC-MAC and the HMAC | golden bytes from the oracle decode and encode back to the same bytes, for each version, from the side of the server and of the client. Done. |
+| M4 | `kmd`: the reader of the product database and the embedded default (D16) | it reads the file of the reference commit, a fuzz test finds no panic, and every check of D16 has a test. Done. |
+| M5 | The response policy in `kmsd`: the ePID and its randomization levels, the HWID, the client count (D9), the whitelisting and the check of the client time | a response built with a fixed clock and fixed randomness matches the golden bytes of the oracle. Done. |
+| M6 | `rpc`: the PDUs, bind and alter-context, NDR32, NDR64, BTFN and faults (D7, D20) | golden binds and requests from the oracle round trip, the limits of D15 have tests, and a fuzz test finds no panic. Done. |
+| M7 | `server`: the listener, the limits, the deadlines and the graceful shutdown | the C client activates against the Go server with every version, every transfer syntax, and BTFN on and off. Done. |
+| M8 | `client` and `cmd/kmsc`, with the SRV lookup | the Go client activates against the C server in the same matrix as M7. Done. |
+| M9 | `cmd/kmsd`: the flags, the environment, the INI file (D10) and the operations port (D11) | every INI key of vlmcsd is ported or refused with its decision, and the operations port has tests. Done. |
+| M10 | The image and the manifests (D12), and CI for both | CI builds the image, runs the cross tests against it, and applies the manifests to a local cluster. Written, and run on a local kind cluster. CI on GitHub has not run yet. |
 
 ## What exists today
 
-Step M0. The repository holds the documents, the decisions, the lint
-configuration, the CI workflow, the agent skills and the tests that hold the
-documents together. The root package holds a package comment and the `Error`
-type. [`PROGRESS.md`](PROGRESS.md) has the detail.
+Every step from M0 to M10. The root module holds every package of D5, and
+the `test` module holds the oracle and the cross tests. The Go server
+answers every request of the golden files with the bytes of vlmcsd, the C
+client activates against the Go server, and the Go client activates against
+the C server, for each version, each transfer syntax and BTFN on and off.
+[`PROGRESS.md`](PROGRESS.md) has the detail, and
+[`BACKLOG.md`](BACKLOG.md) has what is left.
 
 ## Open questions
 

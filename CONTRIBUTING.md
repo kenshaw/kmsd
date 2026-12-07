@@ -23,6 +23,13 @@ golangci-lint run ./...
 
 `gofmt -l .` must print nothing.
 
+The cross tests against vlmcsd are in the `test` module. They need the C
+source in `upstream/` and a C compiler. Run them from inside `test`:
+
+```bash
+cd test && go test -race -count=2 ./...
+```
+
 ## Read the C source
 
 vlmcsd is the specification. [`docs/UPSTREAM.md`](docs/UPSTREAM.md) says how

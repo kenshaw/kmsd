@@ -7,15 +7,42 @@ known and not done goes in [`BACKLOG.md`](BACKLOG.md), and a decision goes in
 
 ## Where the work stands
 
-Step M0 of [`PLAN.md`](PLAN.md) is done: the repository, the documents, the
-decisions, the lint configuration, the CI workflow, the agent skills and the
-tests that hold the documents together. No code of the port exists yet.
+Every step of [`PLAN.md`](PLAN.md), M0 to M10, is written and tested on
+2026-12-06. Nothing after the first commit is committed yet.
 
 On 2026-12-06 the maintainers accepted the plan, which made D1 to D17
 Decided, and answered the open questions O1 to O6. D18 and D19 record the
-answers that needed a decision of their own.
+answers that needed a decision of their own. The work then wrote D20 to D23:
 
-The next step is M1, the oracle.
+- D20 corrects D7. vlmcsd does not reassemble fragments, so kmsd does not.
+- D21 builds the oracle on the host, with a library that fixes the clock and
+  `rand`, and with locals of C that start at zero.
+- D22 names the settings, and moves the port flag to `--listen-port`,
+  because Kubernetes sets `KMSD_PORT` for a Service named kmsd.
+- D23 lists the small differences from vlmcsd, none of which changes the
+  bytes on the wire.
+
+What the tests prove:
+
+- The ciphers give the known answers of `crypto.c`, the 16 byte form is
+  AES, and the CMAC and the CBC mode match the oracle.
+- For every scenario in `testdata/oracle`, the Go policy writes the response
+  bytes of vlmcsd, the Go RPC server writes its PDUs, and the Go client
+  writes the PDUs of vlmcs. The scenarios cover V4, V5 and V6, NDR32 and
+  NDR64, BTFN on and off on each side, alter-context, a refusal by the white
+  list, an unsupported version, and random ePIDs at start and in each
+  response.
+- vlmcs activates against the Go server, and the Go client activates against
+  vlmcsd, in all 48 combinations of version, transfer syntax and BTFN on each
+  side. vlmcs fails on any difference from Microsoft RPC.
+- A fuzz test of each parser finds no panic: the KMS requests and responses,
+  the RPC server and client, the product database and the INI file.
+- The image builds, runs as a user that is not root with a read only root,
+  and activates. On a local kind cluster, the manifests roll out two ready
+  replicas, and kmsc activates against the Service from a Pod.
+
+What is not proven: the workflows have not run on GitHub, and no Windows or
+Office client has activated against kmsd.
 
 ## How the plan was made
 

@@ -14,10 +14,26 @@ activation.
 
 ## Status
 
-No code of the port exists yet. The plan, the decisions and the order of work
-are written. [`docs/PLAN.md`](docs/PLAN.md)
-holds the plan, and [`docs/PROGRESS.md`](docs/PROGRESS.md) says where the work
-stands.
+Every step of the plan is written and tested. kmsd answers V4, V5 and V6
+requests with the same bytes as vlmcsd, which the tests prove against the C
+programs built from the reference commit. CI has not run on GitHub yet.
+[`docs/PLAN.md`](docs/PLAN.md) holds the plan, and
+[`docs/PROGRESS.md`](docs/PROGRESS.md) says where the work stands.
+
+## Use
+
+Run the image, then test it with the client inside it:
+
+```bash
+podman run -d --name kmsd -p 1688:1688 -p 9688:9688 docker.io/kenshaw/kmsd:latest
+```
+
+```bash
+podman exec kmsd /usr/local/bin/kmsc -6 127.0.0.1
+```
+
+[`docs/DEPLOY.md`](docs/DEPLOY.md) says how to run kmsd on Kubernetes and how
+the clients find it.
 
 ## Documents
 
@@ -27,6 +43,7 @@ stands.
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | where the work stands |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | work that is known and not done |
 | [`docs/UPSTREAM.md`](docs/UPSTREAM.md) | where to read vlmcsd and which package ports each file |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | how to deploy kmsd and how the clients find it |
 | [`docs/decisions/`](docs/decisions/README.md) | every decision, one file each |
 | [`AGENTS.md`](AGENTS.md) | the rules for writing code here |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to send a change |

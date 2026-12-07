@@ -36,12 +36,13 @@ Then by what you are doing:
 | writing the cipher | D6 |
 | writing the RPC layer | D7 and D15 |
 | writing a parser of input from the network or a file | D15. It needs a fuzz test |
-| writing a test that compares with vlmcsd | D13 |
+| writing a test that compares with vlmcsd | D13 and D21 |
 | reading the clock or making random bytes | D14 |
-| writing a setting, a flag or an INI key | D10, then D8 for what is dropped |
+| writing a setting, a flag or an INI key | D10 and D22, then D8 for what is dropped |
 | writing logs, metrics or probes | D11 |
-| changing the image or the manifests | D12 |
-| making kmsd behave differently from vlmcsd | D17. Write the decision first |
+| changing the image or the manifests | D12, then `docs/DEPLOY.md` |
+| deploying kmsd, or helping a person deploy it | `docs/DEPLOY.md` |
+| making kmsd behave differently from vlmcsd | D17 and D23. Write the decision first |
 | asking why something is the way it is | the index in `docs/decisions/README.md` |
 | looking for work that is known and not done | `docs/BACKLOG.md` |
 | resuming a session that ended or crashed | `docs/PROGRESS.md` |
@@ -102,11 +103,12 @@ D5 holds the packages and the C files that each one ports. In short:
 - `server/` and `client/` join the two layers to a listener and a dialer.
 - `cmd/kmsd` and `cmd/kmsc` are the binaries.
 - `deploy/` holds the Containerfile and the Kustomize base.
+- `internal/oracle` reads the golden files of `testdata/oracle` for the
+  tests of every package.
 - `test/` is a separate module with its own `go.mod`. It holds the C oracle
   and the cross tests.
 
-Only the root package and `docs/` exist today. A package appears in the step
-of `docs/PLAN.md` that writes it, and not before.
+Every package of D5 exists. A new package needs a decision first.
 
 ## Go conventions
 
@@ -181,8 +183,21 @@ CGO_ENABLED=0 go build ./... && GOARCH=386 go vet ./... && GOARCH=arm go vet ./.
 `gofmt -l .` must print nothing. Run the tests with `-count=2`, because that
 is what CI runs.
 
-When the `test` module exists, `./...` does not reach it, because it has its
-own `go.mod`. Run its tests from inside it.
+`./...` does not reach the `test` module, because it has its own `go.mod`.
+Run its tests from inside it. They need the C source in `upstream/`, as
+`docs/UPSTREAM.md` says, and a C compiler, and they skip without the source:
+
+```bash
+cd test && go test -race -count=2 ./... && golangci-lint run ./...
+```
+
+When a change of the oracle changes what the C programs write, write the
+golden files again from inside `test`, and read the difference before you
+commit it:
+
+```bash
+go test -run TestTheGoldenFilesAreCurrent -update .
+```
 
 ## Writing documentation
 
