@@ -23,7 +23,7 @@ every other agent read the same rules. Edit this file, not that one.
 
 Read `docs/PLAN.md` first. It holds the order of work and the open questions.
 `docs/decisions/` holds every decision, one file each, and
-`docs/decisions/README.md` is a table of all 19. Read the status of a
+`docs/decisions/README.md` is a table of all 23. Read the status of a
 decision, because a Proposed one can still change. Do not decide an open
 question on your own. Ask the maintainers.
 

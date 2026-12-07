@@ -7,8 +7,8 @@ a bound:
 
 - a cap on open connections, and on open connections from one address
 - a read deadline, a write deadline and an idle deadline on every connection
-- a cap on the size of one PDU, on the bytes and the count of fragments, and
-  on the time to reassemble them
+- a cap on the size of one PDU. There is no reassembly to limit, because
+  kmsd does not reassemble fragments (D20)
 - a check of each length against the bytes that are left, in every reader,
   before it allocates
 

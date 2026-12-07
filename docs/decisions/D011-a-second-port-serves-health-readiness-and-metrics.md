@@ -6,6 +6,8 @@ The KMS port speaks DCE/RPC, so an HTTP probe cannot use it, and a TCP probe
 proves only that the socket accepts. `cmd/kmsd` serves a second port, the
 operations port, with three paths:
 
+The port is 9688 by default (D22).
+
 - `/healthz` answers 200 while the process runs.
 - `/readyz` answers 200 while the KMS listener accepts, and 503 from the
   moment the shutdown starts.

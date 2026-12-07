@@ -23,4 +23,5 @@ them.
 | the choice of crypto library | `crypto_openssl.c`, `crypto_windows.c`, `crypto_internal.c` | the standard library (D6) |
 
 A flag or an INI key of vlmcsd for a dropped feature is an error that names
-the key and this decision (D10). kmsd does not ignore it.
+the key and this decision (D10). kmsd does not ignore it. D22 lists those
+keys, and the flags of vlmcs that kmsc drops.

@@ -72,14 +72,26 @@ linters:
     - gomodguard
     - gomodguard_v2
   settings:
-    # D4. The root module imports the standard library and nothing else.
+    # D4 and D19. The library imports the standard library and nothing else.
+    # The commands can also import ox.
     depguard:
       rules:
-        main:
+        library:
           list-mode: strict
+          files:
+            - $all
+            - "!**/cmd/**"
           allow:
             - $gostd
             - github.com/kenshaw/kmsd
+        commands:
+          list-mode: strict
+          files:
+            - "**/cmd/**"
+          allow:
+            - $gostd
+            - github.com/kenshaw/kmsd
+            - github.com/xo/ox
     # D14, and a context always comes from the caller.
     forbidigo:
       analyze-types: true
@@ -90,6 +102,31 @@ linters:
           msg: take an io.Reader as a field, and read crypto/rand only in defaults.go (D14)
         - pattern: ^context\.(Background|TODO)$
           msg: take the context from the caller, never make one here
+    # Closing a file that was only read cannot lose data, so its error says
+    # nothing.
+    errcheck:
+      exclude-functions:
+        - (*os.File).Close
+        # A connection that closes after its last read or write has nothing
+        # more to lose. AGENTS.md says to write defer conn.Close() and list
+        # the function here.
+        - (net.Conn).Close
+        - (net.Listener).Close
+        - (*github.com/kenshaw/kmsd/client.Conn).Close
+        # A command prints its results to its output. A write that fails
+        # there has no better place to report it.
+        - fmt.Fprintf
+        - fmt.Fprintln
+    # G115 flags each conversion between integer types. The port converts on
+    # purpose where the C code wraps, as a DWORD or a uint64_t does, and a
+    # check before each conversion hides the arithmetic of the C source.
+    gosec:
+      excludes:
+        - G115
+    # The test module replaces the root module with the directory above it,
+    # so that the cross tests run the code of the same commit.
+    gomoddirectives:
+      replace-local: true
     errorlint:
       errorf: true
       asserts: true
@@ -123,6 +160,19 @@ linters:
           - forbidigo
           - goconst
           - gosec
+          - dupl
+      # The test helper reads the golden files by the names that a test
+      # passes it, and the oracle runs the C programs that it builds.
+      - path: ^internal/oracle/
+        linters:
+          - gosec
+      - path: ^test/oracle/
+        linters:
+          - gosec
+      # The S-box and its inverse are two tables of 256 bytes, which look the
+      # same to dupl.
+      - path: ^rijndael/tables\.go$
+        linters:
           - dupl
 
 formatters:

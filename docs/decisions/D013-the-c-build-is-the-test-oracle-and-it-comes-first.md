@@ -1,6 +1,6 @@
 # D13. The C build is the test oracle, and it comes first
 
-Status: Decided.
+Status: Decided. Amended by D21.
 
 An oracle is the program whose answers count as right. CI cannot run a
 Windows client, so the oracle is vlmcsd itself, built from the commit that D1
@@ -25,5 +25,5 @@ the cross tests that it can. The first draft of the plan put the cross tests
 last. OpenAI said that this finds a wrong wire format after everything
 depends on it, and that is right.
 
-How the C programs get a fixed clock and fixed randomness is decided when the
-oracle is built, and recorded as a decision then.
+D21 says how the oracle is built and how the C programs get a fixed clock
+and fixed randomness. It runs on the host and not in a container.
