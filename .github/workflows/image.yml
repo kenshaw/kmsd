@@ -79,24 +79,27 @@ jobs:
           kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 
       - name: Activate from inside the cluster
-        # The loop stops when the pod succeeds or fails, and the step prints
-        # what the pod wrote either way. kubectl wait cannot do that, because
-        # it waits for one phase only.
+        # The cluster DNS can answer SERVFAIL for a new Service for some
+        # seconds after the Service exists. The pod restarts on failure, so
+        # kmsc tries again until the name resolves. The loop stops when the
+        # pod succeeds, and the step prints what the pod wrote either way.
         run: |
-          kubectl run kmsc --image=kmsd:test --image-pull-policy=Never --restart=Never \
+          kubectl run kmsc --image=kmsd:test --image-pull-policy=Never --restart=OnFailure \
             --labels=app.kubernetes.io/name=kmsc \
             --command -- /usr/local/bin/kmsc -6 -n 3 kmsd:1688
           phase=
-          for i in $(seq 60); do
+          for i in $(seq 90); do
             phase=$(kubectl get pod/kmsc -o jsonpath='{.status.phase}')
-            case $phase in Succeeded|Failed) break ;; esac
+            [ "$phase" = Succeeded ] && break
             sleep 2
           done
           echo "the pod kmsc is $phase"
           kubectl logs pod/kmsc || true
           if [ "$phase" != Succeeded ]; then
+            kubectl logs pod/kmsc --previous || true
             kubectl describe pod/kmsc
             kubectl get pods,endpointslices,networkpolicies -o wide
+            kubectl -n kube-system logs -l k8s-app=kube-dns --tail=50 || true
             exit 1
           fi
 
