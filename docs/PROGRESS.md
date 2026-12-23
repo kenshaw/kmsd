@@ -8,7 +8,7 @@ known and not done goes in [`BACKLOG.md`](BACKLOG.md), and a decision goes in
 ## Where the work stands
 
 Every step of [`PLAN.md`](PLAN.md), M0 to M10, is written and tested on
-2026-12-06. Nothing after the first commit is committed yet.
+2026-12-06. All of it is committed and pushed to GitHub.
 
 On 2026-12-06 the maintainers accepted the plan, which made D1 to D17
 Decided, and answered the open questions O1 to O6. D18 and D19 record the
@@ -44,7 +44,16 @@ What the tests prove:
   it out on kind, activates from a Pod, and publishes the tag `edge` of
   `docker.io/kenshaw/kmsd` for amd64 and arm64.
 
-What is not proven: no Windows or Office client has activated against kmsd.
+- On 2026-12-23, real clients activated against the published image. kmsd
+  ran as an Incus container from `docker.io/kenshaw/kmsd:edge`. A Windows 11
+  Pro VM, build 26300, set its KMS host to that container with `slmgr /skms`.
+  Windows activated with the public volume key of Pro, and so did Office LTSC
+  Professional Plus 2024 with `ospp.vbs`. Both report 180 days of activation,
+  and kmsd logged each request as a V6 request with the result ok.
+
+What is not proven: a client of KMS V4 or V5, such as Windows Vista or
+Office 2010, has not activated against kmsd. The tests prove those versions
+against vlmcs only.
 
 ## How the plan was made
 

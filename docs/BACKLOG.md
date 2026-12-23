@@ -6,8 +6,13 @@ record anything that was decided in [`decisions/`](decisions/README.md).
 
 ## Before the first release
 
-- Activate a real Windows client and a real Office client against kmsd, and
-  record the result in [`PROGRESS.md`](PROGRESS.md). CI cannot run one (D13).
+- The embedded product database is the one of vlmcsd at the commit of D1,
+  and it ends at Office 2019. Office 2024 activates, but kmsd does not know
+  its KMS ID. It logs the product as unknown, answers with the ePID of the
+  Windows CSVLK, and refuses it at the whitelisting levels 1 and 3. Office
+  2021 is likely the same. Windows 11 activates as its Windows 10 group.
+  Decide whether to add the newer products, which is a difference from
+  vlmcsd (D17).
 
 ## Tests
 
