@@ -50,7 +50,7 @@ of D13 that it can. Do not start a step before the one above it is done.
 | M7 | `server`: the listener, the limits, the deadlines and the graceful shutdown | the C client activates against the Go server with every version, every transfer syntax, and BTFN on and off. Done. |
 | M8 | `client` and `cmd/kmsc`, with the SRV lookup | the Go client activates against the C server in the same matrix as M7. Done. |
 | M9 | `cmd/kmsd`: the flags, the environment, the INI file (D10) and the operations port (D11) | every INI key of vlmcsd is ported or refused with its decision, and the operations port has tests. Done. |
-| M10 | The image and the manifests (D12), and CI for both | CI builds the image, runs the cross tests against it, and applies the manifests to a local cluster. Written, and run on a local kind cluster. CI on GitHub has not run yet. |
+| M10 | The image and the manifests (D12), and CI for both | CI builds the image, runs the cross tests against it, and applies the manifests to a local cluster. Done. CI on GitHub passes and publishes the image. |
 
 ## What exists today
 

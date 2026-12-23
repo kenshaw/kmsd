@@ -16,7 +16,8 @@ activation.
 
 Every step of the plan is written and tested. kmsd answers V4, V5 and V6
 requests with the same bytes as vlmcsd, which the tests prove against the C
-programs built from the reference commit. CI has not run on GitHub yet.
+programs built from the reference commit. CI on GitHub passes and publishes
+the image `docker.io/kenshaw/kmsd`.
 [`docs/PLAN.md`](docs/PLAN.md) holds the plan, and
 [`docs/PROGRESS.md`](docs/PROGRESS.md) says where the work stands.
 

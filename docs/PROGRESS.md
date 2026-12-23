@@ -40,9 +40,11 @@ What the tests prove:
 - The image builds, runs as a user that is not root with a read only root,
   and activates. On a local kind cluster, the manifests roll out two ready
   replicas, and kmsc activates against the Service from a Pod.
+- The workflows Test and Image pass on GitHub. Image tests the image, rolls
+  it out on kind, activates from a Pod, and publishes the tag `edge` of
+  `docker.io/kenshaw/kmsd` for amd64 and arm64.
 
-What is not proven: the workflows have not run on GitHub, and no Windows or
-Office client has activated against kmsd.
+What is not proven: no Windows or Office client has activated against kmsd.
 
 ## How the plan was made
 
