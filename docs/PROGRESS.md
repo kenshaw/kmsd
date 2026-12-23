@@ -50,6 +50,11 @@ What the tests prove:
   Windows activated with the public volume key of Pro, and so did Office LTSC
   Professional Plus 2024 with `ospp.vbs`. Both report 180 days of activation,
   and kmsd logged each request as a V6 request with the result ok.
+- On 2026-12-23, D24 added Office 2021 and Office 2024 to the embedded
+  database. The same Office LTSC Professional Plus 2024 activated against a
+  build with the new database, and kmsd logged the product as Office 2024 in
+  place of unknown. The C oracle reads the new database, and the recordings
+  `v6-office2021` and `v6-office2024` show that vlmcsd gives the same answer.
 
 What is not proven: a client of KMS V4 or V5, such as Windows Vista or
 Office 2010, has not activated against kmsd. The tests prove those versions

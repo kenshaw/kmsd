@@ -27,7 +27,7 @@ const goldenPort = "21688"
 // database is the product database that the C server reads while it
 // records. It is the one that kmsd embeds, so that both answer from the same
 // data.
-const database = "../kmd/vlmcsd.kmd"
+const database = "../kmd/kmsd.kmd"
 
 // workstation is the name that the C client sends. vlmcs picks a random name
 // from the random numbers, and a fixed one reads better in a golden file.
@@ -46,6 +46,10 @@ var scenarios = []scenario{
 	{"v6", nil, []string{"-6", "-n", "2", "-l", "20"}},
 	{"v6-office", nil, []string{"-6", "-n", "1", "-l", "194"}},
 	{"v4-office", nil, []string{"-4", "-n", "1", "-l", "143"}},
+	// 207 is Office Professional Plus 2021 and 223 is Office Professional
+	// Plus 2024, which D24 adds to the database.
+	{"v6-office2021", nil, []string{"-6", "-n", "1", "-l", "207"}},
+	{"v6-office2024", nil, []string{"-6", "-n", "1", "-l", "223"}},
 	{"v6-client-ndr32", nil, []string{"-6", "-n", "2", "-l", "20", "-N0", "-B0"}},
 	{"v6-server-ndr32", []string{"-N0", "-B0"}, []string{"-6", "-n", "2", "-l", "20"}},
 	{"v6-whitelist", []string{"-K1"}, []string{"-6", "-n", "1", "-k", "11111111-2222-4333-8444-555555555555"}},
@@ -111,16 +115,21 @@ func record(t *testing.T, o *oracle.Oracle, s scenario) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// vlmcs reads the database too, to find the product of -l.
 	args := append([]string{"-w", workstation}, s.client...)
-	out, err := o.RunClient(ctx, rec.Addr, oracle.ClientRand, args...)
+	out, err := o.RunClient(ctx, rec.Addr, oracle.ClientRand, append([]string{"-j", database}, args...)...)
 	pdus := rec.Close()
 	log := srv.Stop()
 	t.Logf("%s: vlmcs said:\n%s\nvlmcsd said:\n%s", s.name, out, log)
-	_ = err
+	// vlmcs fails in some scenarios on purpose, for example when the server
+	// refuses the request. It must still send something.
+	if len(pdus) == 0 {
+		t.Fatalf("%s: vlmcs sent nothing: %v", s.name, err)
+	}
 	var b strings.Builder
 	b.WriteString(header("scenario " + s.name))
-	fmt.Fprintf(&b, "server vlmcsd -r0 -j kmd/vlmcsd.kmd %s\n", strings.Join(s.server, " "))
-	fmt.Fprintf(&b, "client vlmcs %s\n", strings.Join(args, " "))
+	fmt.Fprintf(&b, "server vlmcsd -r0 -j kmd/kmsd.kmd %s\n", strings.Join(s.server, " "))
+	fmt.Fprintf(&b, "client vlmcs -j kmd/kmsd.kmd %s\n", strings.Join(args, " "))
 	fmt.Fprintf(&b, "time %d\nserverrand %d\nclientrand %d\nport %s\n", oracle.Time, oracle.ServerRand, oracle.ClientRand, goldenPort)
 	for _, p := range pdus {
 		dir := "S"

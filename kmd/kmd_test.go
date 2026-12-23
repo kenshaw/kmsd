@@ -4,15 +4,17 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"reflect"
 	"testing"
 )
 
-// TestTheEmbeddedDatabaseReads checks the database of the reference commit:
-// the counts of its header and a few values that the policy reads.
+// TestTheEmbeddedDatabaseReads checks the embedded database: the counts of
+// its header and a few values that the policy reads. The database of vlmcsd
+// has 29 KMS items and 202 SKUs, and D24 adds 2 and 28.
 func TestTheEmbeddedDatabaseReads(t *testing.T) {
 	t.Parallel()
 	db := Default()
-	if db.MajorVer != 2 || len(db.CSVLKs) != 6 || len(db.Apps) != 3 || len(db.KMSItems) != 29 || len(db.SKUs) != 202 || len(db.HostBuilds) != 6 {
+	if db.MajorVer != 2 || len(db.CSVLKs) != 6 || len(db.Apps) != 3 || len(db.KMSItems) != 31 || len(db.SKUs) != 230 || len(db.HostBuilds) != 6 {
 		t.Fatalf("got version %d and counts %d, %d, %d, %d, %d", db.MajorVer, len(db.CSVLKs), len(db.Apps), len(db.KMSItems), len(db.SKUs), len(db.HostBuilds))
 	}
 	if c := db.CSVLKs[0]; c.IniName != "Windows" || c.EPID == "" || c.GroupID != 206 {
@@ -23,6 +25,11 @@ func TestTheEmbeddedDatabaseReads(t *testing.T) {
 	}
 	if db.Apps[0].Name != "Windows" || db.Name(db.Apps[0].GUID) != "Windows" {
 		t.Errorf("application 0 is %+v", db.Apps[0])
+	}
+	for i, want := range map[int]string{28: "Office 2019", 29: "Office 2021", 30: "Office 2024"} {
+		if k := db.KMSItems[i]; k.Name != want || k.AppIndex != 2 || k.EPIDIndex != 5 || db.Name(k.GUID) != want {
+			t.Errorf("KMS item %d is %+v, and want %s", i, k, want)
+		}
 	}
 }
 
@@ -79,12 +86,29 @@ func TestEveryCheckRefuses(t *testing.T) {
 }
 
 // FuzzParse feeds any bytes to the reader, which must never panic (D15).
+// Encode must write each database that Parse accepts, and Parse must read
+// the result back as the same database.
 func FuzzParse(f *testing.F) {
 	f.Add(defaultData)
 	f.Add(defaultData[:sizeofHeader])
 	f.Fuzz(func(t *testing.T, b []byte) {
-		if db, err := Parse(b); err == nil && len(db.CSVLKs) == 0 {
+		db, err := Parse(b)
+		if err != nil {
+			return
+		}
+		if len(db.CSVLKs) == 0 {
 			t.Fatal("a database with no CSVLK was accepted")
+		}
+		enc, err := Encode(db)
+		if err != nil {
+			t.Fatalf("encoding a database that Parse accepted: %v", err)
+		}
+		again, err := Parse(enc)
+		if err != nil {
+			t.Fatalf("reading what Encode wrote: %v", err)
+		}
+		if !reflect.DeepEqual(again, db) {
+			t.Fatal("the database changed in a round trip")
 		}
 	})
 }

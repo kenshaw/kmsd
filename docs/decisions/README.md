@@ -32,7 +32,7 @@ wrong, and it prints the row to add.
 | [D13](D013-the-c-build-is-the-test-oracle-and-it-comes-first.md) | The C build is the test oracle, and it comes first | Decided. Amended by D21 |
 | [D14](D014-the-clock-and-the-randomness-are-passed-in.md) | The clock and the randomness are passed in | Decided |
 | [D15](D015-every-input-has-a-limit.md) | Every input has a limit | Decided |
-| [D16](D016-the-product-database-is-the-kmd-format-embedded.md) | The product database is the kmd format, embedded | Decided |
+| [D16](D016-the-product-database-is-the-kmd-format-embedded.md) | The product database is the kmd format, embedded | Decided. Amended by D24 |
 | [D17](D017-every-difference-from-vlmcsd-is-a-decision.md) | Every difference from vlmcsd is a decision | Decided |
 | [D18](D018-kmsd-can-copy-the-code-and-the-data-of-vlmcsd.md) | kmsd can copy the code and the data of vlmcsd | Decided |
 | [D19](D019-the-commands-use-xo-ox.md) | The commands use xo/ox | Amends D4 |
@@ -40,3 +40,4 @@ wrong, and it prints the row to add.
 | [D21](D021-the-oracle-builds-with-the-host-compiler-and-a-fixed-clock.md) | The oracle builds with the host compiler and a fixed clock | Amends D13 |
 | [D22](D022-the-settings-of-kmsd.md) | The settings of kmsd | Amends D10 |
 | [D23](D023-the-small-differences-from-vlmcsd.md) | The small differences from vlmcsd | Decided |
+| [D24](D024-the-database-adds-office-2021-and-2024.md) | The database adds Office 2021 and Office 2024 | Amends D16 |

@@ -1,9 +1,11 @@
-// Package kmd reads the product database of vlmcsd, the format of the file
-// vlmcsd.kmd, and embeds the database of the reference commit (D16). It
-// ports loadKmsData in helpers.c.
+// Package kmd reads and writes the product database of vlmcsd, the format of
+// the file vlmcsd.kmd, and embeds the database of kmsd (D16). Parse ports
+// loadKmsData in helpers.c.
 //
 // vlmcsd.kmd is copied as it is from etc/vlmcsd.kmd of vlmcsd at the
-// reference commit, as D18 permits.
+// reference commit, as D18 permits. kmsd.kmd is vlmcsd.kmd with the entries
+// for Office 2021 and Office 2024 at the end of its lists (D24).
+// TestTheEmbeddedDatabaseIsCurrent writes it.
 package kmd
 
 import (
@@ -15,7 +17,7 @@ import (
 	"github.com/kenshaw/kmsd"
 )
 
-//go:embed vlmcsd.kmd
+//go:embed kmsd.kmd
 var defaultData []byte
 
 // Error is an error of this package. It is a string type, so that each
@@ -48,7 +50,7 @@ const (
 )
 
 // Default returns the database that kmsd embeds, which is the one of the
-// reference commit. Each call returns a new copy, which the caller owns.
+// reference commit with the entries of D24. Each call returns a new copy, which the caller owns.
 func Default() *kmsd.Database {
 	db, err := Parse(defaultData)
 	if err != nil {

@@ -1,6 +1,6 @@
 # D16. The product database is the kmd format, embedded
 
-Status: Decided.
+Status: Decided. Amended by D24.
 
 vlmcsd reads its applications, KMS IDs, SKUs, CSVLKs and host builds from
 `vlmcsd.kmd`, a binary file of about 15 KB, and it also compiles a copy in.

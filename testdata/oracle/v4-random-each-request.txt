@@ -1,8 +1,8 @@
 # The C oracle wrote this file from vlmcsd at the reference commit (D13).
 # Do not edit it. TestTheGoldenFilesAreCurrent in the test module writes it
 # with -update, and fails when it is not current. Source: scenario v4-random-each-request.
-server vlmcsd -r0 -j kmd/vlmcsd.kmd -r2 -H 9600
-client vlmcs -w kmsd.test -4 -n 1 -l 143
+server vlmcsd -r0 -j kmd/kmsd.kmd -r2 -H 9600
+client vlmcs -j kmd/kmsd.kmd -w kmsd.test -4 -n 1 -l 143
 time 1767225600
 serverrand 17
 clientrand 34

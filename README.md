@@ -53,4 +53,4 @@ the clients find it.
 
 The code here is under the MIT license, in [`LICENSE`](LICENSE). kmsd ports
 the code of vlmcsd and embeds its product database, which the maintainers
-decided in D18. The vlmcsd repository has no license file.
+decided in D18. D24 adds Office 2021 and Office 2024 to that database. The vlmcsd repository has no license file.
