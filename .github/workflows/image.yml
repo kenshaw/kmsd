@@ -75,14 +75,30 @@ jobs:
           kind load docker-image kmsd:test --name chart-testing
           kubectl apply -k deploy/overlays/ci
           kubectl rollout status deployment/kmsd --timeout=120s
+          # kmsc finds kmsd by its name, so the cluster DNS must be ready.
+          kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 
       - name: Activate from inside the cluster
+        # The loop stops when the pod succeeds or fails, and the step prints
+        # what the pod wrote either way. kubectl wait cannot do that, because
+        # it waits for one phase only.
         run: |
           kubectl run kmsc --image=kmsd:test --image-pull-policy=Never --restart=Never \
             --labels=app.kubernetes.io/name=kmsc \
             --command -- /usr/local/bin/kmsc -6 -n 3 kmsd:1688
-          kubectl wait pod/kmsc --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s
-          kubectl logs pod/kmsc
+          phase=
+          for i in $(seq 60); do
+            phase=$(kubectl get pod/kmsc -o jsonpath='{.status.phase}')
+            case $phase in Succeeded|Failed) break ;; esac
+            sleep 2
+          done
+          echo "the pod kmsc is $phase"
+          kubectl logs pod/kmsc || true
+          if [ "$phase" != Succeeded ]; then
+            kubectl describe pod/kmsc
+            kubectl get pods,endpointslices,networkpolicies -o wide
+            exit 1
+          fi
 
       - name: Show the logs of kmsd
         if: failure()

@@ -37,9 +37,11 @@ jobs:
       - name: Lint
         # Pinned. The configuration is `default: all`, so an unpinned upgrade
         # turns on a new linter and fails a build that changed nothing.
+        # A release older than v2.14.0 cannot read the packages of Go 1.27,
+        # and fails with "could not load export data".
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.1
+          version: v2.14.0
 
       - name: Check formatting
         run: |
@@ -100,7 +102,7 @@ jobs:
       - name: Lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.13.1
+          version: v2.14.0
           working-directory: test
 
       - name: Test
