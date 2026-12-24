@@ -11,7 +11,7 @@ everything in it applies to a person. `CLAUDE.md` holds one line that imports
 it, for Claude Code.
 
 [`docs/decisions/`](docs/decisions/README.md) holds every decision, one file
-each, with the reason and what was rejected. The index lists all 24 with their
+each, with the reason and what was rejected. The index lists all 25 with their
 status.
 
 ## Before you send a change

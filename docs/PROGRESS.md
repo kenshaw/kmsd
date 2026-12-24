@@ -55,6 +55,13 @@ What the tests prove:
   build with the new database, and kmsd logged the product as Office 2024 in
   place of unknown. The C oracle reads the new database, and the recordings
   `v6-office2021` and `v6-office2024` show that vlmcsd gives the same answer.
+- On 2026-12-24, D25 added Windows Server 2022, Windows Server 2025, Windows
+  11 SE and the KMS ID of Enterprise multi-session to the embedded database.
+  The recordings `v6-ws2022` and `v6-ws2025` show that vlmcsd gives the same
+  answer. A Windows Server 2025 Standard VM, changed from the evaluation
+  edition with the public volume key, activated against a build with the new
+  database. It reports 180 days of activation, and kmsd logged the product as
+  Windows Server 2025.
 
 What is not proven: a client of KMS V4 or V5, such as Windows Vista or
 Office 2010, has not activated against kmsd. The tests prove those versions

@@ -10,11 +10,11 @@ import (
 
 // TestTheEmbeddedDatabaseReads checks the embedded database: the counts of
 // its header and a few values that the policy reads. The database of vlmcsd
-// has 29 KMS items and 202 SKUs, and D24 adds 2 and 28.
+// has 29 KMS items and 202 SKUs. D24 adds 2 and 28, and D25 adds 3 and 6.
 func TestTheEmbeddedDatabaseReads(t *testing.T) {
 	t.Parallel()
 	db := Default()
-	if db.MajorVer != 2 || len(db.CSVLKs) != 6 || len(db.Apps) != 3 || len(db.KMSItems) != 31 || len(db.SKUs) != 230 || len(db.HostBuilds) != 6 {
+	if db.MajorVer != 2 || len(db.CSVLKs) != 6 || len(db.Apps) != 3 || len(db.KMSItems) != 34 || len(db.SKUs) != 236 || len(db.HostBuilds) != 6 {
 		t.Fatalf("got version %d and counts %d, %d, %d, %d, %d", db.MajorVer, len(db.CSVLKs), len(db.Apps), len(db.KMSItems), len(db.SKUs), len(db.HostBuilds))
 	}
 	if c := db.CSVLKs[0]; c.IniName != "Windows" || c.EPID == "" || c.GroupID != 206 {
@@ -30,6 +30,14 @@ func TestTheEmbeddedDatabaseReads(t *testing.T) {
 		if k := db.KMSItems[i]; k.Name != want || k.AppIndex != 2 || k.EPIDIndex != 5 || db.Name(k.GUID) != want {
 			t.Errorf("KMS item %d is %+v, and want %s", i, k, want)
 		}
+	}
+	for i, want := range map[int]string{0: "Windows Server 2019", 31: "Windows Server 2022", 32: "Windows Server 2025"} {
+		if k := db.KMSItems[i]; k.Name != want || k.AppIndex != 0 || k.EPIDIndex != 0 || k.NCountPolicy != 5 || db.Name(k.GUID) != want {
+			t.Errorf("KMS item %d is %+v, and want %s", i, k, want)
+		}
+	}
+	if s := db.SKUs[235]; s.Name != "Windows 11 SE" || s.KMSIndex != 6 || db.KMSItems[6].Name != "Windows 10 2015 (Volume)" {
+		t.Errorf("SKU 235 is %+v", s)
 	}
 }
 

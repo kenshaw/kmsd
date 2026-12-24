@@ -50,6 +50,8 @@ var scenarios = []scenario{
 	// Plus 2024, which D24 adds to the database.
 	{"v6-office2021", nil, []string{"-6", "-n", "1", "-l", "207"}},
 	{"v6-office2024", nil, []string{"-6", "-n", "1", "-l", "223"}},
+	{"v6-ws2022", nil, []string{"-6", "-n", "1", "-l", "231"}},
+	{"v6-ws2025", nil, []string{"-6", "-n", "1", "-l", "233"}},
 	{"v6-client-ndr32", nil, []string{"-6", "-n", "2", "-l", "20", "-N0", "-B0"}},
 	{"v6-server-ndr32", []string{"-N0", "-B0"}, []string{"-6", "-n", "2", "-l", "20"}},
 	{"v6-whitelist", []string{"-K1"}, []string{"-6", "-n", "1", "-k", "11111111-2222-4333-8444-555555555555"}},

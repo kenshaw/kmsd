@@ -21,30 +21,63 @@ var upstreamData []byte
 
 // The indexes in the database of vlmcsd that the new entries use.
 const (
+	// appWindows is the application Windows.
+	appWindows = 0
 	// appOffice is the application Office2013+.
 	appOffice = 2
+	// csvlkWindows is the CSVLK of Windows Server 2019. D25 says why the new
+	// Windows products use it.
+	csvlkWindows = 0
 	// csvlkOffice2019 is the CSVLK of Office 2019. D24 says why the new
 	// products use it.
 	csvlkOffice2019 = 5
 )
 
-// newProduct is a KMS ID or a SKU that kmsd adds to the database of vlmcsd.
-type newProduct struct {
+// newKMSItem is a KMS ID that kmsd adds to the database of vlmcsd.
+type newKMSItem struct {
 	guid string
 	name string
-	// kms is the name of the KMS item of a SKU, and empty for a KMS item.
+	// app is the index of the application.
+	app uint8
+	// ncount is the least count of clients that the KMS ID needs, which the
+	// license files give in vl:policy.
+	ncount uint8
+	// csvlk is the index of the CSVLK, which gives the ePID.
+	csvlk uint8
+}
+
+// newKMSItems are the KMS IDs that D24 and D25 add, in their order in
+// kmsd.kmd.
+//
+// The IDs of Office come from the license files of Office LTSC 2024 of version
+// 16.0.17932, as D24 says. A KMS ID is in the policy vl:policy of the file
+// <product>VL_KMS_Client_AE-ul.xrm-ms.
+//
+// The IDs of Windows come from the policy vl:policy of the files
+// <edition>-Volume-GVLK-<n>-ul-rtm.xrm-ms of Windows, as D25 says. The names
+// follow the names of vlmcsd.
+var newKMSItems = []newKMSItem{
+	{"86d50b16-4808-41af-b83b-b338274318b2", "Office 2021", appOffice, 5, csvlkOffice2019},
+	{"a8973cb5-bf03-0a4c-9cef-703099645ab3", "Office 2024", appOffice, 5, csvlkOffice2019},
+
+	{"b74263e4-0f92-46c6-bcf8-c11d5efe2959", "Windows Server 2022", appWindows, 5, csvlkWindows},
+	{"907f1f65-adcd-4a2e-95bc-4bf500bc6e58", "Windows Server 2025", appWindows, 5, csvlkWindows},
+	{"cbdcb1ba-e093-4c81-a463-10775291fdf9", "Windows 10 Enterprise for Virtual Desktops (Volume)", appWindows, 25, csvlkWindows},
+}
+
+// newSKU is a SKU that kmsd adds to the database of vlmcsd. It takes the
+// application, the count and the CSVLK of its KMS item.
+type newSKU struct {
+	guid string
+	name string
+	// kms is the name of the KMS item, from vlmcsd or from newKMSItems.
 	kms string
 }
 
-// newProducts are the entries that D24 adds, in their order in kmsd.kmd. The
-// IDs come from the license files of Office LTSC 2024 of version 16.0.17932,
-// as D24 says. A KMS ID is in the policy vl:policy and a SKU ID is
-// productSkuId of the file <product>VL_KMS_Client_AE-ul.xrm-ms. The names
-// follow the names of the Office 2019 entries of vlmcsd.
-var newProducts = []newProduct{
-	{"86d50b16-4808-41af-b83b-b338274318b2", "Office 2021", ""},
-	{"a8973cb5-bf03-0a4c-9cef-703099645ab3", "Office 2024", ""},
-
+// newSKUs are the SKUs that D24 and D25 add, in their order in kmsd.kmd. A SKU
+// ID is productSkuId of the same license file as its KMS ID. The names follow
+// the names of vlmcsd.
+var newSKUs = []newSKU{
 	{"1fe429d8-3fa7-4a39-b6f0-03dded42fe14", "Office Access 2021", "Office 2021"},
 	{"ea71effc-69f1-4925-9991-2f5e319bbc24", "Office Excel 2021", "Office 2021"},
 	{"a5799e4c-f83c-4c6e-9516-dfe9b696150b", "Office Outlook 2021", "Office 2021"},
@@ -77,45 +110,61 @@ var newProducts = []newProduct{
 	{"fa187091-8246-47b1-964f-80a0b1e5d69a", "Office Visio Pro 2024", "Office 2024"},
 	{"923fa470-aa71-4b8b-b35c-36b79bf9f44b", "Office Visio Standard 2024", "Office 2024"},
 	{"d0eded01-0881-4b37-9738-190400095098", "Office Word 2024", "Office 2024"},
+
+	{"9bd77860-9b31-4b7b-96ad-2564017315bf", "Windows Server 2022 Standard", "Windows Server 2022"},
+	{"ef6cfc9f-8c5d-44ac-9aad-de6a2ea0ae03", "Windows Server 2022 Datacenter", "Windows Server 2022"},
+	{"7dc26449-db21-4e09-ba37-28f2958506a6", "Windows Server 2025 Standard", "Windows Server 2025"},
+	{"c052f164-cdf6-409a-a0cb-853ba0f0f55a", "Windows Server 2025 Datacenter", "Windows Server 2025"},
+	{"c2e946d1-cfa2-4523-8c87-30bc696ee584", "Windows Server 2025 Datacenter Azure Edition", "Windows Server 2025"},
+	{"ca7df2e3-5ea0-47b8-9ac1-b1be4d8edd69", "Windows 11 SE", "Windows 10 2015 (Volume)"},
 }
 
 // buildKmsd returns kmsd.kmd: the database of vlmcsd with the new entries at
-// the end of its lists (D24).
+// the end of its lists (D24 and D25).
 func buildKmsd(t *testing.T) []byte {
 	t.Helper()
 	db, err := Parse(upstreamData)
 	if err != nil {
 		t.Fatal(err)
 	}
-	kms := map[string]uint8{}
-	for _, p := range newProducts {
-		g, err := kmsd.ParseGUID(p.guid)
+	guid := func(s string) kmsd.GUID {
+		g, err := kmsd.ParseGUID(s)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if db.Name(g) != "" {
-			t.Fatalf("the database of vlmcsd already holds %s as %q", p.guid, db.Name(g))
+			t.Fatalf("the database already holds %s as %q", s, db.Name(g))
 		}
-		item := kmsd.Product{
-			GUID:            g,
-			Name:            p.name,
-			AppIndex:        appOffice,
+		return g
+	}
+	for _, k := range newKMSItems {
+		db.KMSItems = append(db.KMSItems, kmsd.Product{
+			GUID:            guid(k.guid),
+			Name:            k.name,
+			AppIndex:        k.app,
+			KMSIndex:        uint8(len(db.KMSItems)),
 			ProtocolVersion: 6,
-			NCountPolicy:    5,
-			EPIDIndex:       csvlkOffice2019,
+			NCountPolicy:    k.ncount,
+			EPIDIndex:       k.csvlk,
+		})
+	}
+	// A KMS item of vlmcsd holds 0 as its KMSIndex, so a SKU finds its KMS
+	// item by its place in the list.
+	kms := map[string]int{}
+	for i, k := range db.KMSItems {
+		if _, ok := kms[k.Name]; ok {
+			t.Fatalf("two KMS items are named %q", k.Name)
 		}
-		if p.kms == "" {
-			item.KMSIndex = uint8(len(db.KMSItems))
-			kms[p.name] = item.KMSIndex
-			db.KMSItems = append(db.KMSItems, item)
-			continue
-		}
-		index, ok := kms[p.kms]
+		kms[k.Name] = i
+	}
+	for _, p := range newSKUs {
+		i, ok := kms[p.kms]
 		if !ok {
-			t.Fatalf("SKU %s names the KMS item %q, which comes after it or is not there", p.name, p.kms)
+			t.Fatalf("SKU %s names the KMS item %q, which is not there", p.name, p.kms)
 		}
-		item.KMSIndex = index
-		db.SKUs = append(db.SKUs, item)
+		sku := db.KMSItems[i]
+		sku.GUID, sku.Name, sku.KMSIndex = guid(p.guid), p.name, uint8(i)
+		db.SKUs = append(db.SKUs, sku)
 	}
 	b, err := Encode(db)
 	if err != nil {
